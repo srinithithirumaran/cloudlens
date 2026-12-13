@@ -24,7 +24,15 @@ async function request(path, { method = 'GET', body } = {}) {
   }
 
   if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    const message = res.status >= 500
+      ? 'The API server is unavailable. Check that the backend is running and MongoDB is connected.'
+      : 'The server returned an invalid response.';
+    throw new ApiError(message, res.status);
+  }
 
   if (!res.ok) {
     // An expired token while logged in sends the person back to the login screen.

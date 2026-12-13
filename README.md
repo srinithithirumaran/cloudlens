@@ -27,9 +27,23 @@ Teams run servers, databases and disks on several clouds. Idle machines, oversiz
 - **CSV import**: bulk-load a billing export; bad rows are reported by line number instead of failing the whole file.
 - **DevOps touches**: Docker Compose for the whole stack, a `/health` endpoint, and GitHub Actions CI that runs the tests and builds the client.
 
+## Main user workflows
+
+1. **Create an account or log in**: authenticate with an email and password; the API issues a JWT.
+2. **Manage cloud resources**: add or import resources, then search, filter, edit or delete them.
+3. **Review spend and recommendations**: set a monthly budget and use the dashboard to review provider totals, potential savings and reliability warnings.
+4. **Track reliability work**: log incidents or deployments, optionally link a resource, then resolve or delete the entry.
+
 ## Screenshots and demo
 
-Screenshots are not included yet. After starting the app and loading demo data, add screenshots of the dashboard, resource inventory and incident log here before submitting.
+Screenshots are not included yet. Before submission, add genuine screenshots or a short demo link showing:
+
+- The login or registration screen.
+- A populated dashboard with cost totals and recommendations.
+- Resource search/filter and add/edit functionality.
+- The incident and deployment log.
+
+Do not include credentials or personal data in screenshots.
 
 ## Tech stack
 
@@ -65,6 +79,18 @@ Design decisions worth knowing:
 - The recommendation engine is a **pure function** (`analyze(resources, budget)`), so the business rules are tested without a database.
 - Routes only handle HTTP. Validation, auth and errors are middleware, so every endpoint fails in the same JSON shape: `{ "error": { "message" } }`.
 - Every query includes `owner: req.user._id`, and request bodies are whitelisted, so clients cannot read others' data or set their own `owner`.
+
+## Assessment guide
+
+| What Frigga evaluates | Where CloudLens demonstrates it |
+|---|---|
+| Technical implementation (25%) | React pages, Express API routes, Mongoose models and MongoDB persistence. |
+| Code quality (20%) | Separated routes, middleware, models and services; shared validation and error handling. |
+| Problem solving (15%) | Cost/reliability recommendation rules and CSV import with per-row validation errors. |
+| AI tool use (15%) | See [AI development experience](#ai-development-experience). Code0 activities are still required and are not claimed unless actually completed. |
+| Functionality and testing (10%) | Main workflows and Jest/Supertest API tests; the CI workflow runs the backend suite and client build. |
+| Repository and documentation (10%) | This README, API reference, setup steps and CI configuration. Add the genuine screenshots/demo above before submission. |
+| Independent understanding (5%) | Be ready to explain the recommendation rules, user-data ownership checks, validation and error handling. |
 
 ## API
 
@@ -131,6 +157,7 @@ The API reads its runtime variables from `server/.env`; tests read `MONGO_URI_TE
 
 - `PORT`: API port (defaults to `5000`).
 - `MONGO_URI`: MongoDB connection string; required to start the API.
+- `MONGO_DNS_SERVERS`: optional comma-separated DNS resolver IPs for `mongodb+srv` connections if the system resolver refuses SRV lookups. Leave unset normally; only configure a resolver permitted on your network.
 - `JWT_SECRET`: private signing key; required to start the API and should be a long, random value.
 - `CLIENT_ORIGIN`: optional exact browser origin allowed to call the API. If omitted, cross-origin browser requests are denied.
 - `MONGO_URI_TEST`: optional test-only database URI. Tests default to `cloudlens_test` and erase that database before running, so never point it at production or data you need.
@@ -176,6 +203,8 @@ This update was developed with GitHub Copilot, not Code0:
 - **Security configuration:** Reviewed JWT and CORS settings, then removed Compose's predictable JWT secret fallback and disabled open CORS by default. Verified Compose rejects a missing `JWT_SECRET`, accepts a configured one, and the CORS regression test passes.
 - **Session restoration:** Updated the login flow to preserve a token after temporary API errors and provide a retry. Independently verified the production frontend build; a browser workflow test remains to be done.
 - **CSV validation:** Added rejection for invalid `attached` values and an API regression test. The test could not be run locally because MongoDB was unavailable; verify it in CI or with a local MongoDB before submission.
+- **Atlas DNS diagnosis:** Confirmed the system resolver refuses SRV lookups, while an explicitly configured resolver returns all three Atlas records and TCP is reachable. Added optional DNS resolver configuration; the TLS handshake still fails while this machine's IP is not allowlisted, so MongoDB connectivity is not claimed.
+- **Offline API feedback:** Replaced a generic error for non-JSON proxy failures with an actionable backend/MongoDB message. Verified it in the browser while the API was unavailable.
 
 ### Code0
 
