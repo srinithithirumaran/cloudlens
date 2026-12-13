@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { ErrorNote, Field } from '../components.jsx';
 
-export default function Login() {
+export default function Login({ sessionError, onRetry }) {
   const { authenticate } = useAuth();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -36,7 +36,9 @@ export default function Login() {
         <Field label="Password">
           <input type="password" value={form.password} onChange={set('password')} minLength={mode === 'register' ? 8 : undefined} required />
         </Field>
+        <ErrorNote error={sessionError} />
         <ErrorNote error={error} />
+        {sessionError && <button type="button" className="link" onClick={onRetry}>Retry session check</button>}
         <button className="btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
         <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); }}>
           {mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}

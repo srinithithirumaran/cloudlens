@@ -18,7 +18,8 @@ services:
     environment:
       PORT: 5000
       MONGO_URI: mongodb://mongo:27017/cloudlens
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-real-deployments}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting Docker Compose}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
     depends_on:
       mongo:
         condition: service_healthy

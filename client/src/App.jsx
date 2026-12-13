@@ -28,12 +28,12 @@ function Shell({ children }) {
 }
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionError, restoreSession } = useAuth();
   if (loading) return <div className="center-screen"><Loading /></div>;
   if (!user) {
     return (
       <Routes>
-        <Route path="*" element={<Login />} />
+        <Route path="*" element={<Login sessionError={sessionError} onRetry={restoreSession} />} />
       </Routes>
     );
   }

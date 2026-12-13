@@ -149,6 +149,15 @@ describe('resources', () => {
     const res = await request(app).post('/api/resources/import').set(as(aliceToken)).send({ csv: 'name,provider\na,aws' });
     expect(res.status).toBe(400);
   });
+
+  test('reports invalid attached values instead of importing them as true', async () => {
+    const csv = ['name,provider,type,region,monthlyCost,attached', 'disk-1,aws,volume,us-east-1,10,maybe'].join('\n');
+    const res = await request(app).post('/api/resources/import').set(as(aliceToken)).send({ csv });
+
+    expect(res.status).toBe(201);
+    expect(res.body.imported).toBe(0);
+    expect(res.body.errors).toEqual([{ line: 2, message: 'Attached must be true or false' }]);
+  });
 });
 
 describe('dashboard', () => {

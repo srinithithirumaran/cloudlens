@@ -27,6 +27,10 @@ Teams run servers, databases and disks on several clouds. Idle machines, oversiz
 - **CSV import**: bulk-load a billing export; bad rows are reported by line number instead of failing the whole file.
 - **DevOps touches**: Docker Compose for the whole stack, a `/health` endpoint, and GitHub Actions CI that runs the tests and builds the client.
 
+## Screenshots and demo
+
+Screenshots are not included yet. After starting the app and loading demo data, add screenshots of the dashboard, resource inventory and incident log here before submitting.
+
 ## Tech stack
 
 MongoDB and Mongoose, Express.js, React 18 with Vite and React Router, Node.js 20. Also: JWT, bcryptjs, express-validator, helmet, express-rate-limit, Jest, Supertest, Docker, GitHub Actions.
@@ -84,11 +88,16 @@ All routes except `/health`, register and login need `Authorization: Bearer <tok
 
 Requirements: Node.js 20+, and either Docker or a local MongoDB.
 
-### Option A: Docker (everything in one command)
+### Option A: Docker
 
-```bash
+Set a fresh JWT signing secret in PowerShell, then start the services:
+
+```powershell
+$env:JWT_SECRET = node -p "require('crypto').randomBytes(32).toString('hex')"
 docker compose up --build
 ```
+
+Compose intentionally refuses to start the API without `JWT_SECRET`; do not use a shared or committed secret. To restart in a new terminal, set the variable again. The Docker frontend uses a same-origin proxy. If you host the frontend on a separate origin, also set `CLIENT_ORIGIN` to that exact origin before starting Compose.
 
 Open http://localhost:8080. To load demo data:
 
@@ -98,8 +107,9 @@ docker compose exec server npm run seed
 
 ### Option B: local development
 
-```bash
+```powershell
 # 1. Database only
+$env:JWT_SECRET = node -p "require('crypto').randomBytes(32).toString('hex')"
 docker compose up -d mongo        # or use a local mongod
 
 # 2. API (PowerShell)
@@ -115,11 +125,24 @@ npm ci
 npm run dev                       # http://localhost:5173
 ```
 
+### Environment configuration
+
+The API reads its runtime variables from `server/.env`; tests read `MONGO_URI_TEST` from the test process environment:
+
+- `PORT`: API port (defaults to `5000`).
+- `MONGO_URI`: MongoDB connection string; required to start the API.
+- `JWT_SECRET`: private signing key; required to start the API and should be a long, random value.
+- `CLIENT_ORIGIN`: optional exact browser origin allowed to call the API. If omitted, cross-origin browser requests are denied.
+- `MONGO_URI_TEST`: optional test-only database URI. Tests default to `cloudlens_test` and erase that database before running, so never point it at production or data you need.
+
+The React client uses a relative `/api` URL and does not require a separate environment file.
+
 Demo login after seeding: `demo@cloudlens.dev` / `Demo@1234`.
 
 ## Testing
 
-```bash
+```powershell
+$env:JWT_SECRET = node -p "require('crypto').randomBytes(32).toString('hex')"
 docker compose up -d mongo
 Set-Location .\server
 npm ci
@@ -142,13 +165,18 @@ Tests use a separate `cloudlens_test` database (override with `MONGO_URI_TEST`) 
 - The CSV reader does not support quoted fields containing commas, and is limited to 500 rows.
 - Resource lists are not paginated.
 - Tokens are stored in `localStorage` and last 7 days. There is no refresh token or password reset.
-- The React frontend has no automated tests; it was checked manually.
+- The React frontend has no automated tests. Its production build is checked, but browser workflows still need manual verification.
 
-## How I used Code0
+## AI development experience
 
-Complete this section with your actual Code0 experience before submitting. No Code0 prompts or results were provided for this README, so do not claim tasks or verification you did not personally perform.
+### GitHub Copilot
 
-- **Task or prompt:** _What did you ask Code0 to help with?_
-- **How it helped:** _What suggestions or code did it provide?_
-- **What I verified:** _What did you inspect or test yourself?_
-- **Outcome:** _What changed, and how did you confirm it worked?_
+This update was developed with GitHub Copilot, not Code0:
+
+- **Security configuration:** Reviewed JWT and CORS settings, then removed Compose's predictable JWT secret fallback and disabled open CORS by default. Verified Compose rejects a missing `JWT_SECRET`, accepts a configured one, and the CORS regression test passes.
+- **Session restoration:** Updated the login flow to preserve a token after temporary API errors and provide a retry. Independently verified the production frontend build; a browser workflow test remains to be done.
+- **CSV validation:** Added rejection for invalid `attached` values and an API regression test. The test could not be run locally because MongoDB was unavailable; verify it in CI or with a local MongoDB before submission.
+
+### Code0
+
+Code0 was not used for the work listed above, so these GitHub Copilot activities must not be presented as Code0 activities. Before submitting, record 3–5 tasks you actually completed with Code0, including what it helped with, what you independently verified and the outcome.

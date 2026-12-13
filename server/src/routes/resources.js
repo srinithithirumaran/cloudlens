@@ -75,6 +75,11 @@ router.post(
     const errors = [];
 
     for (const row of rows) {
+      if (row.attached !== undefined && row.attached !== '' && !['true', 'false'].includes(row.attached.toLowerCase())) {
+        errors.push({ line: row.line, message: 'Attached must be true or false' });
+        continue;
+      }
+
       const doc = new Resource({ ...toResourceInput(row), owner: req.user._id });
       try {
         await doc.validate();
